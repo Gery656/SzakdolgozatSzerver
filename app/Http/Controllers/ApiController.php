@@ -12,9 +12,9 @@ use Illuminate\Http\Request;
 class ApiController extends Controller
 {
     public function getUserResources(Request $request){
-        $responseData = ["bluetoothDevices" =>$request->user()->bluetoothDevices];
 
-        $responseData = [...$responseData,"events" => []];
+        $responseData = ["user"=>$request->user()->makeHidden(["events"])];
+        $responseData = [...$responseData, "events" => []];
         foreach ($request->user()->events as $event) {
 
             $eventData = [
@@ -42,7 +42,6 @@ class ApiController extends Controller
 
             $responseData["events"][] = $eventData;
         }
-
 
         return response()->json($responseData,200);
     }
