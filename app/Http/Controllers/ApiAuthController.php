@@ -7,22 +7,37 @@ use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
 
 class ApiAuthController extends Controller
 {
     function register(Request $request) {
-        $validated = $request->validate([
+        $validator = Validator::make($request->all(),[
             'name' => 'required|string',
             'email' => 'required|string|email|unique:users,email',
             'password1' => ['required', Password::min(8)->letters()->numbers()->mixedCase()],
-            'password2' => ['required', Password::min(8)->letters()->numbers()->mixedCase()],
+            'password2' => ['required', Password::min(8)->letters()->numbers()->mixedCase(),"same:password1"],
             'identifier' => "required|string|min:6|max:20|unique:users,identifier"
+        ],[
+            'required' => ":attribute mező kitöltése kötelező!",
+            'string' => ":attribute mezőnek szövegnek kell lennie!",
+            'email' => ":attribute mezőnek egy email címnek kell lennie!",
+            'unique' => ":input már foglalt!",
+            'min' => ":attribute mezőnek minimum :min hosszúnak kell lennie!",
+            'max' => ":attribute mezőnek maximum :max hosszúnak kell lennie!",
+            'password.letters' => ":attribute mezőnek betűket is kell tartalmaznia!",
+            'password.numbers' => ":attribute mezőnek számokat is kell tartalmaznia!",
+            'password.mixed' => ":attribute mezőnek kis- és nagybetűket is kell tartalmaznia!",
+            'same' => ":attribute és :other mezőknek meg kell egyeznie!",
+        ],[
+            'name' => "Név",
+            'email' => "Email",
+            'password1' =>"Jelszó",
+            'password2' => "Jelszó megismétlése",
+            'identifier' => "Egyedi azonosító",
         ]);
-
-        if ($validated['password1']!==$validated['password2']) {
-            return response()->json(['error' => 'Passwords are not matching!'], 401);
-        }
+        $validated = $validator->validated();
 
         $user = User::create([
             ...$validated,
