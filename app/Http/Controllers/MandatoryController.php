@@ -1,0 +1,158 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Event;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+
+class MandatoryController extends Controller
+{
+    /**
+     * Display a listing of the resource.
+     */
+    public function index(Request $request,$event_id)
+    {
+        Validator::make(["id"=>$event_id],["id"=>"integer"])->validate();
+
+        $event = $request->user()->events()->find($event_id);
+        if (!$event) {
+            return response()->json(["error" => "Event not found"],404);
+        }
+
+        return response()->json($event->mandatoryToUsers()->select("name","email")->get(),200);
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(Request $request, $event_id)
+    {
+        Validator::make(["id"=>$event_id],["id"=>"integer"])->validate();
+
+        $event = $request->user()->events()->find($event_id);
+        if (!$event) {
+            return response()->json(["error" => "Event not found"],404);
+        }
+
+        $validated = $request->validate([
+            'emails' => "required|array",
+            "emails.*" => "required|email"
+            ]);
+
+        $emails = [...$validated["emails"]];
+        $successfullyAdded = 0;
+        $failedToAdd = [];
+        $alreadyAssigned = [];
+
+        foreach ($emails as $email) {
+
+            $user = User::where('email',$email)->first();
+
+            if (!$user) {
+                $failedToAdd[] = $email;
+                continue;
+            }
+
+            if ($event->mandatoryToUsers()->where('email',$email)->exists()) {
+                $successfullyAdded += 1;
+                $alreadyAssigned[]=$email;
+                continue;
+            }
+
+            $event->mandatoryToUsers()->attach($user->id);
+            $successfullyAdded +=1 ;
+        }
+
+        return response()->json(
+        [
+            "tried" => count($emails),
+            "success" => $successfullyAdded,
+            "failed" => count($emails)-$successfullyAdded,
+            "failedEmails" => $failedToAdd,
+            "alreadyAssigned" => $alreadyAssigned,
+            "assignedUsers" => $event->mandatoryToUsers
+        ],200);
+    }
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function storeWithIdentifier(Request $request, $event_id)
+    {
+        Validator::make(["id"=>$event_id],["id"=>"integer"])->validate();
+
+        $event = $request->user()->events()->find($event_id);
+        if (!$event) {
+            return response()->json(["error" => "Event not found"],404);
+        }
+
+        $validated = $request->validate([
+            'identifiers' => "required|array",
+            "identifiers.*" => "required|string"
+            ]);
+
+        $identifiers = [...$validated["identifiers"]];
+        $successfullyAdded = 0;
+        $failedToAdd = [];
+        $alreadyAssigned = [];
+
+        foreach ($identifiers as $identifier) {
+
+            $user = User::where('identifier',$identifier)->first();
+
+            if (!$user) {
+                $failedToAdd[] = $identifier;
+                continue;
+            }
+
+            if ($event->mandatoryToUsers()->where('identifier',$identifier)->exists()) {
+                $successfullyAdded += 1;
+                $alreadyAssigned[]=$identifier;
+                continue;
+            }
+
+            $event->mandatoryToUsers()->attach($user->id);
+            $successfullyAdded +=1 ;
+        }
+
+        return response()->json(
+        [
+            "tried" => count($identifiers),
+            "success" => $successfullyAdded,
+            "failed" => count($identifiers)-$successfullyAdded,
+            "failedIdentifiers" => $failedToAdd,
+            "alreadyAssigned" => $alreadyAssigned,
+            "assignedUsers" => $event->mandatoryToUsers
+        ],200);
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy(Request $request, $event_id)
+    {
+        Validator::make(["id"=>$event_id],["id"=>"integer"])->validate();
+
+        $event = $request->user()->events()->find($event_id);
+        if (!$event) {
+            return response()->json(["error" => "Event not found"],404);
+        }
+
+        $validated = $request->validate([
+            "email" => "required|email"
+        ]);
+
+        $user = $event->mandatoryToUsers->where('email',$validated["email"])->first();
+
+        if (!$user) {
+            return response()->json(["error" => "No such user is assigned to this event"],404);
+        }
+
+        $event->mandatoryToUsers()->detach($user->id);
+        $event = $event->fresh();
+
+        return response()->json($event->mandatoryToUsers,200);
+    }
+}
