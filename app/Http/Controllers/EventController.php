@@ -24,7 +24,7 @@ class EventController extends Controller
     {
         $validated = $request->validate([
             'name' => "required|string",
-            'description' => "required|string|max:100",
+            'description' => "required|string|max:200",
         ]);
 
         $newEvent = $request->user()->events()->create($validated);
