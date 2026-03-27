@@ -13,6 +13,7 @@ class ApiController extends Controller
 {
     public function getUserResources(Request $request){
 
+        $request->user()->bluetoothDevices;
         $responseData = ["user"=>$request->user()->makeHidden(["events"])];
         $responseData = [...$responseData, "events" => []];
         foreach ($request->user()->events as $event) {
