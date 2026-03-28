@@ -22,11 +22,29 @@ class BluetoothDeviceController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
+        // $validated = $request->validate([
+        //     'deviceName' => 'required|string|max:20',
+        //     'uuid' => 'required|uuid',
+        //     'code' => 'required|string|max:20|unique:bluetooth_devices,code',
+        // ]);
+
+        $validator = Validator::make($request->all(), [
             'deviceName' => 'required|string|max:20',
             'uuid' => 'required|uuid',
             'code' => 'required|string|max:20|unique:bluetooth_devices,code',
+        ], [
+            'required' => ":attribute mező kitöltése kötelező!",
+            'string' => ":attribute mezőnek szövegnek kell lennie!",
+            'max' => ":attribute mező maximum :max karakter lehet!",
+            'uuid' => ":attribute mezőnek valós uuid formátumnak kell lennie!",
+            'unique' => ":attribute mezőnek egyedinek kell lennie!",
+        ],[
+            'deviceName' => 'Eszköz neve',
+            'uuid' => 'UUID',
+            'code' => 'Jelige',
         ]);
+
+        $validated = $validator->validated();
 
         $newDevice = $request->user()->bluetoothDevices()->create($validated);
 

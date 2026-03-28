@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 
 class ApiAuthController extends Controller
@@ -41,6 +42,7 @@ class ApiAuthController extends Controller
 
         $user = User::create([
             ...$validated,
+            'email'=>Str::lower($validated['email']),
             'password' => Hash::make($validated['password1']),
         ]);
 
@@ -55,6 +57,7 @@ class ApiAuthController extends Controller
             'password' => 'required|string',
         ]);
 
+        $validated = [...$validated,'email'=>Str::lower($validated['email'])];
         $user = User::where('email', $validated['email'])->first();
 
         if(!$user) {

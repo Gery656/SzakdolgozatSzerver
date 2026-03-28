@@ -22,10 +22,24 @@ class EventController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
+        // $validated = $request->validate([
+        //     'name' => "required|string",
+        //     'description' => "required|string|max:200",
+        // ]);
+
+        $validator = Validator::make($request->all(),[
             'name' => "required|string",
             'description' => "required|string|max:200",
+        ],[
+            "required" => ":attribute mező kitöltése kötelező!",
+            "string" => ":attribute mezőnek szövegnek kell lennie!",
+            "max" => ":attribute mező maximum :max karakterből állhat!"
+        ],[
+            'name' => "Név",
+            'description' => "Leírás",
         ]);
+
+        $validated = $validator->validated();
 
         $newEvent = $request->user()->events()->create($validated);
         return response()->json($newEvent,201);
