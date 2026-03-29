@@ -60,16 +60,16 @@ class CatalogController extends Controller
             "longitude" => "required_if:isGPSNeeded,true|numeric|between:-180,180"
             ]);
 
-            $device = $request->user()->bluetoothDevices()->find($validated["bluetooth_device_id"]);
 
         if ($validated["type"] == "bluetooth") {
 
+            $device = $request->user()->bluetoothDevices()->find($validated["bluetooth_device_id"]);
             if (!$device->canBeUsed()) {
-                return response()->json(["error" => "This bluetooth device is in use."],400);
+                return response()->json(["errors" => ["bluetooth_device_id" => "This bluetooth device is in use."]], 422);
             }
         }
         else{
-            $validated["bluetooth_device_id"] = null;
+            $validated = [...$validated,"bluetooth_device_id"=>null];
         }
         // $validated["bluetooth_device_id"] = $validated["type"] == "bluetooth" ? $validated["bluetooth_device_id"] : null;
         $validated["latitude"] = $validated["isGPSNeeded"] ? $validated["latitude"] : null;
