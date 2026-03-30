@@ -22,6 +22,7 @@ Route::post('/register',[ApiAuthController::class,'register']);
 Route::middleware('auth:sanctum')->group(function () {
 
     Route::delete('/logout',[ApiAuthController::class,'logout']);
+    Route::delete('/logout/all',[ApiAuthController::class,'logoutFromEverywhere']);
 
     Route::get('/user', function (Request $request) {return $request->user();});
     Route::get('/user/mandatory', [ApiController::class,'getMandatory']);

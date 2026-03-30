@@ -85,4 +85,11 @@ class ApiAuthController extends Controller
 
         return response(status: 204);
     }
+
+    function logoutFromEverywhere(Request $request) {
+
+        $request->user()->tokens()->delete();
+
+        return response(status: 204);
+    }
 }
