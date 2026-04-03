@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class MandatoryController extends Controller
@@ -37,10 +38,19 @@ class MandatoryController extends Controller
             return response()->json(["error" => "Event not found"],404);
         }
 
-        $validated = $request->validate([
+        $validator = Validator::make($request->all(),[
             'emails' => "required|array",
             "emails.*" => "required|email"
-            ]);
+        ],[
+            'required' =>":attribute mező kitöltése közelező!",
+            'emails.*.required' =>"üres (:position) mező kitöltése közelező!",
+            'array' => ":attribute mezőnek egy listának kell lennie!",
+            'email' => ":attribute egy email címnek kell lennie!",
+        ],[
+            'emails' => "Email címek",
+            'emails.*' => ":input (:position)",
+        ]);
+        $validated = $validator->validated();
 
         $emails = [...$validated["emails"]];
         $successfullyAdded = 0;
@@ -49,14 +59,14 @@ class MandatoryController extends Controller
 
         foreach ($emails as $email) {
 
-            $user = User::where('email',$email)->first();
+            $user = User::where('email',Str::lower($email))->first();
 
             if (!$user) {
                 $failedToAdd[] = $email;
                 continue;
             }
 
-            if ($event->mandatoryToUsers()->where('email',$email)->exists()) {
+            if ($event->mandatoryToUsers()->where('email',Str::lower($email))->exists()) {
                 $successfullyAdded += 1;
                 $alreadyAssigned[]=$email;
                 continue;
