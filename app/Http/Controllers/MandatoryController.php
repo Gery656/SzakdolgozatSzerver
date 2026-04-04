@@ -43,12 +43,12 @@ class MandatoryController extends Controller
             "emails.*" => "required|email"
         ],[
             'required' =>":attribute mező kitöltése közelező!",
-            'emails.*.required' =>"üres (:position) mező kitöltése közelező!",
+            'emails.*.required' =>"üres (:position. sor) mező kitöltése közelező!",
             'array' => ":attribute mezőnek egy listának kell lennie!",
             'email' => ":attribute egy email címnek kell lennie!",
         ],[
             'emails' => "Email címek",
-            'emails.*' => ":input (:position)",
+            'emails.*' => ":input (:position. sor)",
         ]);
         $validated = $validator->validated();
 
@@ -98,10 +98,24 @@ class MandatoryController extends Controller
             return response()->json(["error" => "Event not found"],404);
         }
 
-        $validated = $request->validate([
+        // $validated = $request->validate([
+        //     'identifiers' => "required|array",
+        //     "identifiers.*" => "required|string"
+        //     ]);
+
+        $validator = Validator::make($request->all(),[
             'identifiers' => "required|array",
             "identifiers.*" => "required|string"
-            ]);
+        ],[
+            'required' =>":attribute mező kitöltése közelező!",
+            'identifiers.*.required' =>"üres (:position. sor) mező kitöltése közelező!",
+            'array' => ":attribute mezőnek egy listának kell lennie!",
+            'string' => ":attribute szövegnek kell lennie!",
+        ],[
+            'identifiers' => "Egyedi azonosítók",
+            'identifiers.*' => ":input (:position. sor)",
+        ]);
+        $validated = $validator->validated();
 
         $identifiers = [...$validated["identifiers"]];
         $successfullyAdded = 0;

@@ -20,7 +20,7 @@ class ApiController extends Controller
 
             $eventData = [
                 ...$event->toArray(),
-                "mandatoryTo" => $event->mandatoryToUsers()->select("name","email")->get(),
+                "mandatoryTo" => $event->mandatoryToUsers()->select("name","email","identifier")->get(),
                 "catalogs" => []
                 ];
 
@@ -34,6 +34,7 @@ class ApiController extends Controller
                     $catalogData['signedUp'][] = [
                         "name" => $user->name,
                         "email" => $user->email,
+                        "identifier" => $user->identifier,
                         "time" => $user->pivot->created_at->format("Y-m-d H:i:s"),
                     ];
                 }
