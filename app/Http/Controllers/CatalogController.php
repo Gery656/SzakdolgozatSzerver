@@ -50,7 +50,17 @@ class CatalogController extends Controller
             return response()->json(["error" => "Event not found"],404);
         }
 
-        $validated = $request->validate([
+        // $validated = $request->validate([
+        //     'name' => "required|string|max:30",
+        //     'lengthInMin' => "required|integer|min:1|max:180",
+        //     'type' => ['required',Rule::in(['code','qr','bluetooth','nfc'])],
+        //     'isGPSNeeded' => "required|boolean",
+        //     'bluetooth_device_id' => ['required_if:type,bluetooth',"integer",Rule::exists("bluetooth_devices",'id')->where('user_id',$request->user())],
+        //     "latitude" => "required_if:isGPSNeeded,true|numeric|between:-90,90",
+        //     "longitude" => "required_if:isGPSNeeded,true|numeric|between:-180,180"
+        //     ]);
+
+        $validator = Validator::make($request->all(),[
             'name' => "required|string|max:30",
             'lengthInMin' => "required|integer|min:1|max:180",
             'type' => ['required',Rule::in(['code','qr','bluetooth','nfc'])],
@@ -58,14 +68,36 @@ class CatalogController extends Controller
             'bluetooth_device_id' => ['required_if:type,bluetooth',"integer",Rule::exists("bluetooth_devices",'id')->where('user_id',$request->user())],
             "latitude" => "required_if:isGPSNeeded,true|numeric|between:-90,90",
             "longitude" => "required_if:isGPSNeeded,true|numeric|between:-180,180"
-            ]);
+        ],[
+            'required' => ":attribute mező kitöltése kötelező!",
+            'string' => ":attribute mezőnek szövegnek kell lennie!",
+            'max' => ":attribute mező maximum :max lehet!",
+            'integer' => ":attribute mezőnek egész számnak kell lennie!",
+            'min' => ":attribute mező minimum :min lehet!",
+            'boolean' => ":attribute mezőnek igaz/hamis értéknek kell lennie!",
+            'bluetooth_device_id.required_if' => ":attribute mező kitöltése kötelező ha bluetooth ellenőrzést választott!",
+            'required_if' => ":attribute mező kitöltése kötelező ha GPS ellenőrzést is választott!",
+            'numeric' => ":attribute mezőnek számnak kell lennie!",
+            'between' => ":attribute mezőnek :min és :max között kell lennie!",
+            'in' => ":attribute mező értéke nem megfelelő!",
+            'exists' => "Nincs ilyen bluetooth eszköze!"
+        ],[
+            'name' => "Név",
+            'lengthInMin' => "Ellenőrzés hossza",
+            'type' => "Ellenőrzés típusa",
+            'isGPSNeeded' => "GPS",
+            'bluetooth_device_id' => "Bluetooth eszköz azonosító",
+            "latitude" => "Földrajzi szélesség",
+            "longitude" => "Földrajzi hosszúság",
+        ]);
 
+        $validated = $validator->validated();
 
         if ($validated["type"] == "bluetooth") {
 
             $device = $request->user()->bluetoothDevices()->find($validated["bluetooth_device_id"]);
             if (!$device->canBeUsed()) {
-                return response()->json(["errors" => ["bluetooth_device_id" => "This bluetooth device is in use."]], 422);
+                return response()->json(["errors" => ["bluetooth_device_id" => ["This bluetooth device is in use."]]], 422);
             }
         }
         else{
@@ -156,35 +188,45 @@ class CatalogController extends Controller
         }
 
         if (!$catalog->isActive()) {
-            return response()->json(["error" => "The catalog already finished"],403);
+            return response()->json(["errors" => ["catalog" => ["The catalog already ended."]]],422);
         }
 
-        $validated = $request->validate([
-            'name' => "string|max:30",
-            'lengthInMin' => "integer|min:1|max:180",
-                    // 'type' => [Rule::in(['code','qr','bluetooth','nfc'])],
-            'isGPSNeeded' => "boolean",
-                    // 'bluetooth_device_id' => ['required_if:type,bluetooth',"integer",Rule::exists("bluetooth_devices",'id')->where('user_id',$request->user())],
+        // $validated = $request->validate([
+        //     'name' => "string|max:30|required_without_all:lengthInMin,isGPSNeeded",
+        //     'lengthInMin' => "integer|min:1|max:180|required_without_all:name,isGPSNeeded",
+        //             // 'type' => [Rule::in(['code','qr','bluetooth','nfc'])],
+        //     'isGPSNeeded' => "boolean|required_without_all:name,lengthInMin",
+        //             // 'bluetooth_device_id' => ['required_if:type,bluetooth',"integer",Rule::exists("bluetooth_devices",'id')->where('user_id',$request->user())],
+        //     "latitude" => "required_if:isGPSNeeded,true|numeric|between:-90,90",
+        //     "longitude" => "required_if:isGPSNeeded,true|numeric|between:-180,180"
+        //     ]);
+
+        $validator = Validator::make($request->all(),[
+            'name' => "string|max:30|required_without_all:lengthInMin,isGPSNeeded,latitude,longitude",
+            'lengthInMin' => "integer|min:1|max:180|required_without_all:name,isGPSNeeded,latitude,longitude",
+            'isGPSNeeded' => "boolean|required_without_all:name,lengthInMin,latitude,longitude",
             "latitude" => "required_if:isGPSNeeded,true|numeric|between:-90,90",
             "longitude" => "required_if:isGPSNeeded,true|numeric|between:-180,180"
-            ]);
+        ],[
+            'required' => ":attribute mező kitöltése kötelező!",
+            'string' => ":attribute mezőnek szövegnek kell lennie!",
+            'max' => ":attribute mező maximum :max lehet!",
+            'integer' => ":attribute mezőnek egész számnak kell lennie!",
+            'min' => ":attribute mező minimum :min lehet!",
+            'boolean' => ":attribute mezőnek igaz/hamis értéknek kell lennie!",
+            'required_if' => ":attribute mező kitöltése kötelező ha GPS ellenőrzést is választott!",
+            'numeric' => ":attribute mezőnek számnak kell lennie!",
+            'between' => ":attribute mezőnek :min és :max között kell lennie!",
+            'required_without_all' => "Legalább egy tulajdonságon változtatni kell a módosításhoz!"
+        ],[
+            'name' => "Név",
+            'lengthInMin' => "Ellenőrzés hossza",
+            'isGPSNeeded' => "GPS",
+            "latitude" => "Földrajzi szélesség",
+            "longitude" => "Földrajzi hosszúság",
+        ]);
 
-                    // if (isset($validated["bluetooth_device_id"])) {
-                    //     if ($validated["bluetooth_device_id"] !== $catalog->bluetooth_device_id) {
-                    //         $device = $request->user()->bluetoothDevices()->find($validated["bluetooth_device_id"]);
-
-                    //         if (!$device->canBeUsed()) {
-                    //             return response()->json(["error" => "This bluetooth device is in use."],400);
-                    //         }
-                    //     }
-
-                    //     if (isset($validated["type"])) {
-                    //         $validated["bluetooth_device_id"] = $validated["type"] == "bluetooth" ? $validated["bluetooth_device_id"] : null;
-                    //     }
-                    //     else{
-                    //         $validated["bluetooth_device_id"] = $catalog->type == "bluetooth" ? $validated["bluetooth_device_id"] : null;
-                    //     }
-                    // }
+        $validated = $validator->validated();
 
         if (isset($validated["latitude"]) && isset($validated["longitude"])) {
             if (isset($validated["isGPSNeeded"])) {

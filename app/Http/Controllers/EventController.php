@@ -72,10 +72,19 @@ class EventController extends Controller
             return response()->json(["error" => "Event not found"],404);
         }
 
-        $validated = $request->validate([
+        $validator = Validator::make($request->all(),[
             'name' => "string|required_without:description",
-            'description' => "string|max:100|required_without:name",
+            'description' => "string|max:200|required_without:name",
+        ],[
+            "required_without" => "Legalább az egyik mező módosítása kötelező!",
+            "string" => ":attribute mezőnek szövegnek kell lennie!",
+            "max" => ":attribute mező maximum :max karakterből állhat!"
+        ],[
+            'name' => "Név",
+            'description' => "Leírás",
         ]);
+
+        $validated = $validator->validated();
 
         $event->name = $validated["name"] ?? $event->name;
         $event->description = $validated["description"] ?? $event->description;
