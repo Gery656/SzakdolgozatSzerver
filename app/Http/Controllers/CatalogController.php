@@ -188,7 +188,7 @@ class CatalogController extends Controller
         }
 
         if (!$catalog->isActive()) {
-            return response()->json(["errors" => ["catalog" => ["The catalog already ended."]]],422);
+            return response()->json(["errors" => ["catalog" => ["Ez a katalógus már befejeződött!"]]],422);
         }
 
         // $validated = $request->validate([

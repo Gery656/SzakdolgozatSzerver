@@ -14,7 +14,7 @@ class BluetoothDeviceController extends Controller
      */
     public function index(Request $request)
     {
-        return response()->json($request->user()->bluetoothDevices,200);
+        return response()->json($request->user()->bluetoothDevices, 200);
     }
 
     /**
@@ -38,7 +38,7 @@ class BluetoothDeviceController extends Controller
             'max' => ":attribute mező maximum :max karakter lehet!",
             'uuid' => ":attribute mezőnek valós uuid formátumnak kell lennie!",
             'unique' => ":attribute mezőnek egyedinek kell lennie!",
-        ],[
+        ], [
             'deviceName' => 'Eszköz neve',
             'uuid' => 'UUID',
             'code' => 'Jelige',
@@ -48,7 +48,7 @@ class BluetoothDeviceController extends Controller
 
         $newDevice = $request->user()->bluetoothDevices()->create($validated);
 
-        return response()->json($newDevice,201);
+        return response()->json($newDevice, 201);
     }
 
     /**
@@ -56,15 +56,15 @@ class BluetoothDeviceController extends Controller
      */
     public function show(Request $request, string $id)
     {
-        Validator::make(["id"=>$id],["id"=>"integer"])->validate();
+        Validator::make(["id" => $id], ["id" => "integer"])->validate();
 
         $device = $request->user()->bluetoothDevices()->find($id);
 
         if (!$device) {
-            return response()->json( ["error" => "Bluetooth device not found"],404);
+            return response()->json(["error" => "Bluetooth device not found"], 404);
         }
 
-        return response()->json($device,200);
+        return response()->json($device, 200);
     }
 
     /**
@@ -72,25 +72,43 @@ class BluetoothDeviceController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        Validator::make(["id"=>$id],["id"=>"integer"])->validate();
+        Validator::make(["id" => $id], ["id" => "integer"])->validate();
 
         $device = $request->user()->bluetoothDevices()->find($id);
         if (!$device) {
-            return response()->json( ["error" => "Bluetooth device not found"],404);
+            return response()->json(["error" => "Bluetooth device not found"], 404);
         }
 
-        $validated = $request->validate([
-            'deviceName' => 'string|max:20',
-            'uuid' => 'uuid',
-            'code' => ['string', 'max:20', Rule::unique('bluetooth_devices')->ignore($device)],
+        // $validated = $request->validate([
+        //     'deviceName' => 'string|max:20|required_without_all:uuid,code',
+        //     'uuid' => 'uuid|required_without_all:deviceName,code',
+        //     'code' => ['string', 'max:20', Rule::unique('bluetooth_devices')->ignore($device), 'required_without_all:deviceName,uuid'],
+        // ]);
+
+        $validator = Validator::make($request->all(), [
+            'deviceName' => 'string|max:20|required_without_all:uuid,code',
+            'uuid' => 'uuid|required_without_all:deviceName,code',
+            'code' => ['string', 'max:20', Rule::unique('bluetooth_devices')->ignore($device), 'required_without_all:deviceName,uuid'],
+        ], [
+            'string' => ":attribute mezőnek szövegnek kell lennie!",
+            'max' => ":attribute mező maximum :max karakterből állhat!",
+            'required_without_all' => "Legalább egy mezőt módosítani kell!",
+            'uuid' => ":attribute mezőnek valódi uuid formátumnak kell lennie!",
+            'unique' => ":input már foglalt!",
+        ], [
+            'deviceName' => "Eszköz neve",
+            'uuid' => "UUID",
+            'code' => "Jelige",
         ]);
+
+        $validated = $validator->validated();
 
         $device->deviceName = $validated['deviceName'] ?? $device->deviceName;
         $device->uuid = $validated["uuid"] ?? $device->uuid;
         $device->code = $validated["code"] ?? $device->code;
         $device->save();
 
-        return response()->json($device,201);
+        return response()->json($device, 201);
     }
 
     /**
@@ -98,16 +116,16 @@ class BluetoothDeviceController extends Controller
      */
     public function destroy(Request $request, string $id)
     {
-        Validator::make(["id"=>$id],["id"=>"integer"])->validate();
+        Validator::make(["id" => $id], ["id" => "integer"])->validate();
 
         $device = $request->user()->bluetoothDevices()->find($id);
 
         if (!$device) {
-            return response()->json( ["error" => "Bluetooth device not found"],404);
+            return response()->json(["error" => "Bluetooth device not found"], 404);
         }
 
         $device->delete();
 
-        return response(status:200);
+        return response(status: 200);
     }
 }
