@@ -42,6 +42,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/events/{event_id}/catalogs/{catalog_id}',[CatalogController::class,'update']);
     Route::delete('/events/{id}/catalogs/{catalog_id}',[CatalogController::class,'destroy']);
     Route::post('/events/{event_id}/catalogs/{catalog_id}/extend',[CatalogController::class,'addMinutes']);
+    Route::post('/events/{event_id}/catalogs/{catalog_id}/addUserViaEmail',[CatalogController::class,'addUserViaEmail']);
 
     Route::get('/bluetoothDevices',[BluetoothDeviceController::class,'index']);
     Route::post('/bluetoothDevices',[BluetoothDeviceController::class,'store']);

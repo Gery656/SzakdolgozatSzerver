@@ -370,6 +370,96 @@ class CatalogController extends Controller
 
         return response()->json($catalog,200);
     }
+
+    public function addUserViaEmail(Request $request, $event_id, $catalog_id)
+    {
+        Validator::make(
+            [
+                "event_id" => $event_id,
+                "catalog_id" => $catalog_id
+            ],
+            [
+                "event_id" => "integer",
+                "catalog_id" => "integer"
+            ],
+            [
+                "integer" => ":attribute mezőnek egész száman kell lennie!"
+            ]
+        )->validate();
+
+        $event = $request->user()->events()->find($event_id);
+        if (!$event) {
+            return response()->json(["error" => "Event not found"], 404);
+        }
+
+        $catalog = $event->catalogs->find($catalog_id);
+        if (!$catalog) {
+            return response()->json(["error" => "Catalog not found"], 404);
+        }
+
+        $validated = $request->validate([
+            "email" => "required|email",
+        ]);
+
+        $user = User::where('email',Str::lower($validated["email"]))->first();
+
+        if (!$user) {
+            return response()->json(["errors"=>["email"=>["Nincs ilyen felhasználó!"]]]);
+        }
+        if ($catalog->users()->where("email",Str::lower($validated["email"]))->exists()) {
+            return response()->json(["errors"=>["email"=>["Ez a felhsználó már hozzá van adva!"]]]);
+        }
+
+        $catalog->users()->attach($user->id);
+
+
+        return response()->json($catalog->users->makeHidden(["email_verified_at","created_at","updated_at"]),200);
+    }
+
+    public function addUserViaIdentifier(Request $request, $event_id, $catalog_id)
+    {
+        Validator::make(
+            [
+                "event_id" => $event_id,
+                "catalog_id" => $catalog_id
+            ],
+            [
+                "event_id" => "integer",
+                "catalog_id" => "integer"
+            ],
+            [
+                "integer" => ":attribute mezőnek egész száman kell lennie!"
+            ]
+        )->validate();
+
+        $event = $request->user()->events()->find($event_id);
+        if (!$event) {
+            return response()->json(["error" => "Event not found"], 404);
+        }
+
+        $catalog = $event->catalogs->find($catalog_id);
+        if (!$catalog) {
+            return response()->json(["error" => "Catalog not found"], 404);
+        }
+
+        $validated = $request->validate([
+            "identifier" => "required|string",
+        ]);
+
+        $user = User::where('identifier',Str::lower($validated["identifier"]))->first();
+
+        if (!$user) {
+            return response()->json(["errors"=>["identifier"=>["Nincs ilyen felhasználó!"]]],422);
+        }
+        if ($catalog->users()->where("identifier",Str::lower($validated["identifier"]))->exists()) {
+            return response()->json(["errors"=>["identifier"=>["Ez a felhsználó már hozzá van adva!"]]],422);
+        }
+
+        $catalog->users()->attach($user->id);
+
+
+        return response()->json($catalog->users->makeHidden(["email_verified_at","created_at","updated_at"]),200);
+    }
     //helper functions
     public function tempUrl(Request $request, $event_id, $catalog_id){
         Validator::make(
