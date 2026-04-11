@@ -397,17 +397,24 @@ class CatalogController extends Controller
             return response()->json(["error" => "Catalog not found"], 404);
         }
 
-        $validated = $request->validate([
+        $validator = Validator::make($request->all(),[
             "email" => "required|email",
+        ],[
+            'required' => ":attribute mező kitöltése kötelező!",
+            'email' => ":attribute mezőnek egy email címnek kell lennie!"
+        ],[
+            "email" => "Email cím"
         ]);
+
+        $validated = $validator->validated();
 
         $user = User::where('email',Str::lower($validated["email"]))->first();
 
         if (!$user) {
-            return response()->json(["errors"=>["email"=>["Nincs ilyen felhasználó!"]]]);
+            return response()->json(["errors"=>["email"=>["Nincs ilyen felhasználó!"]]],422);
         }
         if ($catalog->users()->where("email",Str::lower($validated["email"]))->exists()) {
-            return response()->json(["errors"=>["email"=>["Ez a felhsználó már hozzá van adva!"]]]);
+            return response()->json(["errors"=>["email"=>["Ez a felhsználó már hozzá van adva!"]]],422);
         }
 
         $catalog->users()->attach($user->id);
@@ -442,16 +449,23 @@ class CatalogController extends Controller
             return response()->json(["error" => "Catalog not found"], 404);
         }
 
-        $validated = $request->validate([
+        $validator = Validator::make($request->all(),[
             "identifier" => "required|string",
+        ],[
+            'required' => ":attribute mező kitöltése kötelező!",
+            'string' => ":attribute mezőnek szövegnek kell lennie!"
+        ],[
+            "identifier" => "Azonosító"
         ]);
 
-        $user = User::where('identifier',Str::lower($validated["identifier"]))->first();
+        $validated = $validator->validated();
+
+        $user = User::where('identifier',$validated["identifier"])->first();
 
         if (!$user) {
             return response()->json(["errors"=>["identifier"=>["Nincs ilyen felhasználó!"]]],422);
         }
-        if ($catalog->users()->where("identifier",Str::lower($validated["identifier"]))->exists()) {
+        if ($catalog->users()->where("identifier",$validated["identifier"])->exists()) {
             return response()->json(["errors"=>["identifier"=>["Ez a felhsználó már hozzá van adva!"]]],422);
         }
 
