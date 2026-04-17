@@ -106,7 +106,7 @@ class ApiController extends Controller
         //check if a catalog exists and active by that code
         $codeData = Catalog::isCodeAvailable($validated["code"]);
         if ($codeData["isAvailable"]) {
-            return response()->json(["error" => "Catalog not found by that code"], 404);
+            return response()->json(["errors" =>["code" => ["Catalog not found by that code"]]], 422);
         }
 
         //get the catalog if so
@@ -120,14 +120,14 @@ class ApiController extends Controller
         //check if the user is already signed up on this catalog
         $isSignedUp = $catalog?->users->contains($request->user()->id);
         if ($isSignedUp) {
-            return response()->json(["error" => "Already signed up."], 406);
+            return response()->json(["errors" =>  ["code" => ["Already signed up."]]], 422);
         }
 
         //check if gps location has to be checked
         if ($catalog?->isGPSNeeded) {
             //if so, check if the neccessary fields are provided
             if (!isset($validated["latitude"]) || !isset($validated["longitude"])) {
-                return response()->json(["error" => "Latitude and longitude fields are required"], 422);
+                return response()->json(["errors" => ["location" =>["Latitude and longitude fields are required!"]]], 422);
             }
 
             //check if provided coordinates are nearby
@@ -139,7 +139,7 @@ class ApiController extends Controller
             );
 
             if ($dist > env("MAX_ACCEPTED_DISTANCE_IN_METERS")) {
-                return response()->json(["error" => "You are not near the assigned location"], 403);
+                return response()->json(["errors" => ["location" => ["You are not near the assigned location"]]], 422);
             }
         }
 
