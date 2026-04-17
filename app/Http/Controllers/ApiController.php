@@ -57,7 +57,10 @@ class ApiController extends Controller
         $activeCatalogs = [];
         foreach ($request->user()->mandatoryEvents as $event) {
             foreach ($event->catalogs as $catalog) {
-                if (now() <= Carbon::parse($catalog->created_at)->addMinutes($catalog->lengthInMin)) {
+
+                $alreadySignedUp = $catalog->users()->find($request->user()->id) !== null;
+
+                if ($catalog->isActive() && !$alreadySignedUp) {
                     $activeCatalogs[] = $catalog->makeHidden(["event_id","signUpCode","latitude","longitude","qrFileName","bluetooth_device_id","updated_at"]);
                 }
             }
