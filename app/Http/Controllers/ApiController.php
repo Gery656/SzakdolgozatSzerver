@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 
 class ApiController extends Controller
 {
@@ -97,16 +98,28 @@ class ApiController extends Controller
     {
 
         //validation
-        $validated = $request->validate([
+
+        $validator = Validator::make($request->all(),[
             "code" => "required|string",
             "latitude" => "numeric|between:-90,90",
             "longitude" => "numeric|between:-180,180"
+        ], [
+            'required' => ":attribute mező kitöltése kötelező!",
+            'string' => ":attribute mezőnek szövegnek kell lennie!",
+            'numeric' => ":attribute mezőnek számnak kell lennie!",
+            'between' => ":attribute mezőnek :min és :max között kell lennie!",
+        ],[
+            "code" => "Kód",
+            "latitude" => "Magasság",
+            "longitude" => "Hosszúság"
         ]);
+
+        $validated = $validator->validated();
 
         //check if a catalog exists and active by that code
         $codeData = Catalog::isCodeAvailable($validated["code"]);
         if ($codeData["isAvailable"]) {
-            return response()->json(["errors" =>["code" => ["Catalog not found by that code"]]], 422);
+            return response()->json(["errors" =>["code" => ["Sikertelen jelentkezés!"]]], 422);
         }
 
         //get the catalog if so
@@ -120,14 +133,14 @@ class ApiController extends Controller
         //check if the user is already signed up on this catalog
         $isSignedUp = $catalog?->users->contains($request->user()->id);
         if ($isSignedUp) {
-            return response()->json(["errors" =>  ["code" => ["Already signed up."]]], 422);
+            return response()->json(["errors" =>  ["code" => ["Már jelentkezett!"]]], 422);
         }
 
         //check if gps location has to be checked
         if ($catalog?->isGPSNeeded) {
             //if so, check if the neccessary fields are provided
             if (!isset($validated["latitude"]) || !isset($validated["longitude"])) {
-                return response()->json(["errors" => ["location" =>["Latitude and longitude fields are required!"]]], 422);
+                return response()->json(["errors" => ["code" =>["Sikertelen jelentkezés!"]]], 422);
             }
 
             //check if provided coordinates are nearby
@@ -139,13 +152,13 @@ class ApiController extends Controller
             );
 
             if ($dist > env("MAX_ACCEPTED_DISTANCE_IN_METERS")) {
-                return response()->json(["errors" => ["location" => ["You are not near the assigned location"]]], 422);
+                return response()->json(["errors" => ["location" => ["Kerülj közelebb az ellenőrzés helyéhez!"]]], 422);
             }
         }
 
         //assign the user to this catalog
         $catalog?->users()?->attach($request->user());
-        return response()->json($catalog?->makeHidden(['users']), 200);
+        return response()->json(["eventName" => $catalog?->event->name, "catalogName" => $catalog?->name], 200);
 
     }
 
