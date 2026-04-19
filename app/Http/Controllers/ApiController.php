@@ -62,7 +62,7 @@ class ApiController extends Controller
                 $alreadySignedUp = $catalog->users()->find($request->user()->id) !== null;
 
                 if ($catalog->isActive() && !$alreadySignedUp) {
-                    $activeCatalogs[] = $catalog->makeHidden(["event_id","signUpCode","latitude","longitude","qrFileName","bluetooth_device_id","updated_at"]);
+                    $activeCatalogs[] = [...$catalog->makeHidden(["event_id","signUpCode","latitude","longitude","qrFileName","bluetooth_device_id","updated_at"])->toArray(),"BLEIdentifier" => $catalog->bluetoothDevice->code ?? null];
                 }
             }
         }
@@ -175,7 +175,12 @@ class ApiController extends Controller
         //find the referred bluetooth device and check if it exists
         $device = BluetoothDevice::where('code',$validated["bluetoothDeviceIdentifier"])->first();
         if (!$device) {
-            return response()->json(["error" => "Bluetooth device with this identifier does not exist"], 404);
+            return response()->json(["errors" => ["bluetoothDeviceIdentifier" => ["Nem sikerült érzékelni a jelet!" ]]], 422);
+        }
+
+        //check if the device's uuid appears in the provided list
+        if (!in_array($device->uuid,$validated["uuids"])) {
+            return response()->json(["errors" => ["bluetoothDeviceIdentifier" => ["Nem sikerült érzékelni a jelet!"]]], 422);
         }
 
         //get all catalogs that uses this device
@@ -183,20 +188,20 @@ class ApiController extends Controller
         //find the active catalog
         $catalog = $possibleCatalogs->first(function ($catalog){return $catalog->isActive();});
         if (!$catalog) {
-            return response()->json(["error" => "No active catalog is assigned to this bluetooth device"], 404);
+            return response()->json(["errors" => ["bluetoothDeviceIdentifier" => ["Nem sikerült érzékelni a jelet!"]]], 422);
         }
 
         //check if the user is already signed up on this catalog
         $isSignedUp = $catalog?->users->contains($request->user()->id);
         if ($isSignedUp) {
-            return response()->json(["error" => "Already signed up."], 406);
+            return response()->json(["errors" => ["bluetoothDeviceIdentifier" => ["Már jelentkezett!"]]], 422);
         }
 
         //check if gps location has to be checked
         if ($catalog->isGPSNeeded) {
             //if so, check if the neccessary fields are provided
             if (!isset($validated["latitude"]) || !isset($validated["longitude"])) {
-                return response()->json(["error" => "Latitude and longitude fields are required"], 422);
+                return response()->json(["errors" =>  ["location"=> ["Latitude and longitude fields are required"]]], 422);
             }
 
             //check if provided coordinates are nearby
@@ -208,7 +213,7 @@ class ApiController extends Controller
             );
 
             if ($dist > env("MAX_ACCEPTED_DISTANCE_IN_METERS")) {
-                return response()->json(["error" => "You are not near the assigned location"], 403);
+                return response()->json(["errors" => ["location" => ["Kerülj közelebb az ellenőrzés helyéhez!"]]], 422);
             }
         }
 
