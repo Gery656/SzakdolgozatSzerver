@@ -219,7 +219,7 @@ class ApiController extends Controller
 
         //assign the user to this catalog
         $catalog->users()->attach($request->user());
-        return response()->json($catalog->makeHidden(['users']), 200);
+        return response()->json(["eventName" => $catalog?->event->name, "catalogName" => $catalog?->name], 200);
     }
 
     //test routes
