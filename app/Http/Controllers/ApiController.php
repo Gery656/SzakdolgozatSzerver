@@ -164,13 +164,39 @@ class ApiController extends Controller
 
     public function signUpWithBluetooth(Request $request){
         //validation
-        $validated = $request->validate([
+        // $validated = $request->validate([
+        //     "bluetoothDeviceIdentifier" => "required|string|max:20",
+        //     "latitude" => "numeric|between:-90,90",
+        //     "longitude" => "numeric|between:-180,180",
+        //     "uuids" => "required|array",
+        //     "uuids.*" => "required|uuid"
+        // ]);
+
+        $validator = Validator::make($request->all(),[
             "bluetoothDeviceIdentifier" => "required|string|max:20",
             "latitude" => "numeric|between:-90,90",
             "longitude" => "numeric|between:-180,180",
             "uuids" => "required|array",
             "uuids.*" => "required|uuid"
+        ],[
+            'bluetoothDeviceIdentifier.required' => "Érvényes jelige szükséges!",
+            'required' => ":attribute mező kitöltése kötelező!",
+            'uuids.required' => "Nem sikerült érzékelni a jelet!",
+            'string' => ":attribute mezőnek szövegnek kell lennie!",
+            'bluetoothDeviceIdentifier.max' => "Érvényes jelige szükséges!",
+            'max' => ":attribute mező maximum :max hosszú lehet!",
+            'numeric' => ":attribute mezőnek számnak kell lennie!",
+            'between' => ":attribute mező értékének :min és :max között kell lennie!",
+            'bluetoothDeviceIdentifier.array' => "Nem sikerült érzékelni a jelet!",
+            'uuid' => ":attribute mező értékének érvényes uuid formátuma kell hogy legyen!",
+        ],[
+            "bluetoothDeviceIdentifier" => "Jelige",
+            "latitude" => "Magassági érték",
+            "longitude" => "Hosszúségi érték",
+            "uuids" => "UUID-k",
+            "uuids.*" => ":position. UUID"
         ]);
+        $validated = $validator->validated();
 
         //find the referred bluetooth device and check if it exists
         $device = BluetoothDevice::where('code',$validated["bluetoothDeviceIdentifier"])->first();
@@ -201,7 +227,7 @@ class ApiController extends Controller
         if ($catalog->isGPSNeeded) {
             //if so, check if the neccessary fields are provided
             if (!isset($validated["latitude"]) || !isset($validated["longitude"])) {
-                return response()->json(["errors" =>  ["location"=> ["Latitude and longitude fields are required"]]], 422);
+                return response()->json(["errors" =>  ["location"=> ["Magassági és hosszúsági értékek megadása kötelező!"]]], 422);
             }
 
             //check if provided coordinates are nearby
