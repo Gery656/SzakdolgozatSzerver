@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class EmailVerificationNotificationController extends Controller
 {
@@ -14,7 +15,7 @@ class EmailVerificationNotificationController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate(['email' =>"required|email"]);
-        $user = User::where('email',$validated['email'])->first();
+        $user = User::where('email',Str::lower($validated['email']))->first();
 
         if (!$user) {
             return response()->json(["status"=>"success"],202);

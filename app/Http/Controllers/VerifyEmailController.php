@@ -18,8 +18,7 @@ class VerifyEmailController extends Controller
         }
 
         if ($user->hasVerifiedEmail()) {
-            // return app(VerifyEmailResponse::class);
-            return response()->json(["state"=>"success",200]);
+            return view('verifyPage');
         }
 
         if ($user->markEmailAsVerified()) {
@@ -27,6 +26,6 @@ class VerifyEmailController extends Controller
         }
 
         // return app(VerifyEmailResponse::class);
-        return response()->json(["state"=>"success",200]);
+        return view('verify-page');
     }
 }
