@@ -26,6 +26,6 @@ class VerifyEmailController extends Controller
         }
 
         // return app(VerifyEmailResponse::class);
-        return view('verify-page');
+        return view('verifyPage');
     }
 }
