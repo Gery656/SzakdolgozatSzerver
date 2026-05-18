@@ -94,10 +94,6 @@ class Catalog extends Model
             return $code;
         }
 
-// Source - https://stackoverflow.com/a/14751773
-// Posted by martinstoeckli, modified by community. See post 'Timeline' for change history
-// Retrieved 2026-03-09, License - CC BY-SA 4.0
-
     /**
      * Calculates the great-circle distance between two points, with
      * the Haversine formula.
@@ -106,7 +102,7 @@ class Catalog extends Model
      * @param float $latitudeTo Latitude of target point in [deg decimal]
      * @param float $longitudeTo Longitude of target point in [deg decimal]
      * @param float $earthRadius Mean earth radius in [m]
-     * @return float Distance between points in [m] (same as earthRadius)
+     * @return float Distance between points in [m]
      */
     public static function haversineGreatCircleDistance(
         $latitudeFrom,
