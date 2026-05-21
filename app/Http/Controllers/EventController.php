@@ -22,10 +22,6 @@ class EventController extends Controller
      */
     public function store(Request $request)
     {
-        // $validated = $request->validate([
-        //     'name' => "required|string",
-        //     'description' => "required|string|max:200",
-        // ]);
 
         $validator = Validator::make($request->all(),[
             'name' => "required|string",

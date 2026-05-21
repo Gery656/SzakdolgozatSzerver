@@ -22,11 +22,6 @@ class BluetoothDeviceController extends Controller
      */
     public function store(Request $request)
     {
-        // $validated = $request->validate([
-        //     'deviceName' => 'required|string|max:20',
-        //     'uuid' => 'required|uuid',
-        //     'code' => 'required|string|max:20|unique:bluetooth_devices,code',
-        // ]);
 
         $validator = Validator::make($request->all(), [
             'deviceName' => 'required|string|max:20',
@@ -78,12 +73,6 @@ class BluetoothDeviceController extends Controller
         if (!$device) {
             return response()->json(["error" => "Bluetooth device not found"], 404);
         }
-
-        // $validated = $request->validate([
-        //     'deviceName' => 'string|max:20|required_without_all:uuid,code',
-        //     'uuid' => 'uuid|required_without_all:deviceName,code',
-        //     'code' => ['string', 'max:20', Rule::unique('bluetooth_devices')->ignore($device), 'required_without_all:deviceName,uuid'],
-        // ]);
 
         $validator = Validator::make($request->all(), [
             'deviceName' => 'string|max:20|required_without_all:uuid,code',

@@ -49,10 +49,6 @@ class ApiController extends Controller
         return response()->json($responseData,200);
     }
 
-    public function getMandatoryEvents(Request $request){
-        return response()->json($request->user()->mandatoryEvents,200);
-    }
-
     public function getActiveMandatoryCatalogs(Request $request)
     {
         $activeCatalogs = [];
@@ -68,30 +64,6 @@ class ApiController extends Controller
         }
 
         return response()->json($activeCatalogs,200);
-    }
-
-    public function getMandatory(Request $request){
-        $catalogsByEvent = [];
-        foreach ($request->user()->mandatoryEvents as $event) {
-            $activeCatalogs = [];
-            foreach ($event->catalogs as $catalog) {
-                if (now() <= Carbon::parse($catalog->created_at)->addMinutes($catalog->lengthInMin)) {
-                    $activeCatalogs[] = $catalog->makeHidden(["event_id"]);
-                }
-            }
-
-            if ($activeCatalogs) {
-                $catalogsByEvent = [
-                    ...$catalogsByEvent,
-                    [
-                    ...$event->toArray(),
-                    "catalogs" => $activeCatalogs
-                    ]
-                ];
-            }
-        }
-
-        return response()->json($catalogsByEvent,200);
     }
 
     public function signUp(Request $request)
@@ -163,14 +135,6 @@ class ApiController extends Controller
     }
 
     public function signUpWithBluetooth(Request $request){
-        //validation
-        // $validated = $request->validate([
-        //     "bluetoothDeviceIdentifier" => "required|string|max:20",
-        //     "latitude" => "numeric|between:-90,90",
-        //     "longitude" => "numeric|between:-180,180",
-        //     "uuids" => "required|array",
-        //     "uuids.*" => "required|uuid"
-        // ]);
 
         $validator = Validator::make($request->all(),[
             "bluetoothDeviceIdentifier" => "required|string|max:20",
@@ -246,61 +210,5 @@ class ApiController extends Controller
         //assign the user to this catalog
         $catalog->users()->attach($request->user());
         return response()->json(["eventName" => $catalog?->event->name, "catalogName" => $catalog?->name], 200);
-    }
-
-    //test routes
-    public function allActive($code){
-        $catalogs = Catalog::where('signUpCode',$code)->get();
-
-        $isAvailable = true;
-        $activeCatalog = null;
-
-        if ($catalogs) {
-            foreach ($catalogs as $catalog) {
-                if ($catalog->isActive()) {
-                    $isAvailable = false;
-                    $activeCatalog = $catalog;
-                    break;
-                }
-            }
-        }
-
-        return response()->json(["available"=>$isAvailable, "catalog" => $activeCatalog],200);
-    }
-
-    public function distance(Request $request){
-        $validated = $request->validate([
-            "fromLat" => "required|numeric|between:-90,90",
-            "fromLon" => "required|numeric|between:-180,180",
-            "toLat" => "required|numeric|between:-90,90",
-            "toLon" => "required|numeric|between:-180,180"
-
-        ]);
-
-        $dist = Catalog::haversineGreatCircleDistance($validated["fromLat"],$validated["fromLon"],$validated["toLat"],$validated["toLon"]);
-
-        return response()->json([
-            "distanceInMeters" => $dist,
-            "acceptedUnder" => env("MAX_ACCEPTED_DISTANCE_IN_METERS"),
-            "accepted" => $dist <= env("MAX_ACCEPTED_DISTANCE_IN_METERS")
-            ],200);
-    }
-
-    public function isDeviceUsedRN($device_id){
-        $device = BluetoothDevice::find($device_id);
-
-        return response()->json([
-            "catalogs" => $device->catalogs,
-            "canBeUsed" => $device->canBeUsed()
-        ],200);
-    }
-
-    public function catalogsDeviceInfo($catalog_id){
-        $catalog = Catalog::find($catalog_id);
-
-        return response()->json([
-            ...$catalog->toArray(),
-            "device" => $catalog->bluetoothDevice
-        ],200);
     }
 }

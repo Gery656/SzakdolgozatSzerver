@@ -98,11 +98,6 @@ class MandatoryController extends Controller
             return response()->json(["error" => "Event not found"],404);
         }
 
-        // $validated = $request->validate([
-        //     'identifiers' => "required|array",
-        //     "identifiers.*" => "required|string"
-        //     ]);
-
         $validator = Validator::make($request->all(),[
             'identifiers' => "required|array",
             "identifiers.*" => "required|string"

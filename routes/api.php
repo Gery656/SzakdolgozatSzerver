@@ -25,8 +25,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/logout/all',[ApiAuthController::class,'logoutFromEverywhere']);
 
     Route::get('/user', function (Request $request) {return $request->user();});
-    Route::get('/user/mandatory', [ApiController::class,'getMandatory']);
-    Route::get('/user/mandatory/events', [ApiController::class,'getMandatoryEvents']);
     Route::get('/user/mandatory/catalogs', [ApiController::class,'getActiveMandatoryCatalogs']);
     Route::get('/resources',[ApiController::class,'getUserResources']);
 
@@ -58,12 +56,4 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/signup',[ApiController::class,"signUp"]);
     Route::post('/signup/bluetooth',[ApiController::class,"signUpWithBluetooth"]);
-
-    //helper routes
-    Route::get('/allActive/{code}',[ApiController::class,"allActive"]);
-    Route::post('/distance',[ApiController::class,"distance"]);
-    Route::get('/events/{event_id}/catalogs/{catalog_id}/tempURL',[CatalogController::class,"tempUrl"]);
     });
-
-    Route::get('/device/{device_id}',[ApiController::class,"isDeviceUsedRN"]);
-    Route::get('/cataloginfo/{device_id}',[ApiController::class,"catalogsDeviceInfo"]);

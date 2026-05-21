@@ -50,16 +50,6 @@ class CatalogController extends Controller
             return response()->json(["error" => "Event not found"],404);
         }
 
-        // $validated = $request->validate([
-        //     'name' => "required|string|max:30",
-        //     'lengthInMin' => "required|integer|min:1|max:180",
-        //     'type' => ['required',Rule::in(['code','qr','bluetooth','nfc'])],
-        //     'isGPSNeeded' => "required|boolean",
-        //     'bluetooth_device_id' => ['required_if:type,bluetooth',"integer",Rule::exists("bluetooth_devices",'id')->where('user_id',$request->user())],
-        //     "latitude" => "required_if:isGPSNeeded,true|numeric|between:-90,90",
-        //     "longitude" => "required_if:isGPSNeeded,true|numeric|between:-180,180"
-        //     ]);
-
         $validator = Validator::make($request->all(),[
             'name' => "required|string|max:30",
             'lengthInMin' => "required|integer|min:1|max:180",
@@ -103,7 +93,7 @@ class CatalogController extends Controller
         else{
             $validated = [...$validated,"bluetooth_device_id"=>null];
         }
-        // $validated["bluetooth_device_id"] = $validated["type"] == "bluetooth" ? $validated["bluetooth_device_id"] : null;
+
         $validated["latitude"] = $validated["isGPSNeeded"] ? $validated["latitude"] : null;
         $validated["longitude"] = $validated["isGPSNeeded"] ? $validated["longitude"] : null;
 
@@ -128,7 +118,6 @@ class CatalogController extends Controller
              "qrFileName" => $fileName,
              ]);
 
-        // $newCatalog->bluetoothDevice()->associate($device)->save();
         return response()->json( [...$newCatalog->toArray(),"qrURL" => $validated["type"] == "qr" ? Storage::url($fileName) : null],201);
     }
 
@@ -191,16 +180,6 @@ class CatalogController extends Controller
             return response()->json(["errors" => ["catalog" => ["Ez a katalógus már befejeződött!"]]],422);
         }
 
-        // $validated = $request->validate([
-        //     'name' => "string|max:30|required_without_all:lengthInMin,isGPSNeeded",
-        //     'lengthInMin' => "integer|min:1|max:180|required_without_all:name,isGPSNeeded",
-        //             // 'type' => [Rule::in(['code','qr','bluetooth','nfc'])],
-        //     'isGPSNeeded' => "boolean|required_without_all:name,lengthInMin",
-        //             // 'bluetooth_device_id' => ['required_if:type,bluetooth',"integer",Rule::exists("bluetooth_devices",'id')->where('user_id',$request->user())],
-        //     "latitude" => "required_if:isGPSNeeded,true|numeric|between:-90,90",
-        //     "longitude" => "required_if:isGPSNeeded,true|numeric|between:-180,180"
-        //     ]);
-
         $validator = Validator::make($request->all(),[
             'name' => "string|max:30|required_without_all:lengthInMin,isGPSNeeded,latitude,longitude",
             'lengthInMin' => "integer|min:1|max:180|required_without_all:name,isGPSNeeded,latitude,longitude",
@@ -240,15 +219,7 @@ class CatalogController extends Controller
 
         $catalog->name = $validated['name'] ?? $catalog->name;
         $catalog->lengthInMin = $validated['lengthInMin'] ?? $catalog->lengthInMin;
-        // $catalog->type = $validated['type'] ?? $catalog->type;
         $catalog->isGPSNeeded = $validated['isGPSNeeded'] ?? $catalog->isGPSNeeded;
-
-        // if ($catalog->type != "bluetooth") {
-        //     $catalog->bluetooth_device_id = null;
-        // }
-        // else{
-        //     $catalog->bluetooth_device_id = $validated['bluetooth_device_id'] ?? $catalog->bluetooth_device_id;
-        // }
 
         if (!$catalog->isGPSNeeded) {
             $catalog->latitude = null;
@@ -258,36 +229,6 @@ class CatalogController extends Controller
             $catalog->latitude = $validated["latitude"] ?? $catalog->latitude;
             $catalog->longitude = $validated["longitude"] ?? $catalog->longitude;
         }
-
-        // if ($catalog->type == "bluetooth") {
-        //     $catalog->signUpCode = null;
-        // }
-        // else{
-        //     $catalog->signUpCode = $catalog->isActive() ? $catalog->signUpCode : Catalog::generateSignUpCode($catalog->type);
-        // }
-
-        // if ($catalog->type == "qr") {
-        //     if ($catalog->qrFileName !== null) {
-        //         Storage::disk('public')->delete($catalog->qrFileName);
-        //     }
-
-        //     $renderer = new ImageRenderer(
-        //             new RendererStyle(300,0),
-        //             new SvgImageBackEnd()
-        //         );
-
-        //     $writer = new Writer($renderer);
-
-        //     $fileName = Str::uuid()->toString().'.svg';
-        //     Storage::disk('public')->put($fileName,$writer->writeString($catalog->signUpCode));
-        //     $catalog->qrFileName = $fileName;
-        // }
-        // else {
-        //     if ($catalog->qrFileName !== null) {
-        //         Storage::disk('public')->delete($catalog->qrFileName);
-        //         $catalog->qrFileName = null;
-        //     }
-        // }
 
         $catalog->save();
 
@@ -473,32 +414,5 @@ class CatalogController extends Controller
 
 
         return response()->json($catalog->users->makeHidden(["email_verified_at","created_at","updated_at"]),200);
-    }
-    //helper functions
-    public function tempUrl(Request $request, $event_id, $catalog_id){
-        Validator::make(
-            [
-                "event_id" => $event_id,
-                "catalog_id" => $catalog_id
-            ],
-            [
-                "event_id" => "integer",
-                "catalog_id"=>"integer"
-            ]
-        )->validate();
-
-        $event = $request->user()->events()->find($event_id);
-        if (!$event) {
-            return response()->json(["error" => "Event not found"],404);
-        }
-
-        $catalog = $event->catalogs->find($catalog_id);
-        if (!$catalog) {
-            return response()->json(["error" => "Catalog not found"],404);
-        }
-
-        return response()->json([
-            "url" => Storage::temporaryUrl($catalog->qrFileName,now()->plus(minutes: 5))
-        ],200);
     }
 }
