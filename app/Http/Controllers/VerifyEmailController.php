@@ -24,8 +24,6 @@ class VerifyEmailController extends Controller
         if ($user->markEmailAsVerified()) {
             event(new Verified($user));
         }
-
-        // return app(VerifyEmailResponse::class);
         return view('verifyPage');
     }
 }
