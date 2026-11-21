@@ -163,7 +163,7 @@ class MandatoryController extends Controller
             "email" => "required|email"
         ]);
 
-        $user = $event->mandatoryToUsers->where('email',$validated["email"])->first();
+        $user = $event->mandatoryToUsers->where('email',Str::lower($validated["email"]))->first();
 
         if (!$user) {
             return response()->json(["error" => "No such user is assigned to this event"],404);

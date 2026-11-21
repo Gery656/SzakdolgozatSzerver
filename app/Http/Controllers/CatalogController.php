@@ -23,6 +23,15 @@ class CatalogController extends Controller
      */
     public function index(Request $request,$event_id)
     {
+        Validator::make(
+            [
+                "event_id" => $event_id
+            ],
+            [
+                "event_id" => "integer"
+            ]
+        )->validate();
+
         $event = $request->user()->events()->find($event_id);
         if (!$event) {
             return response()->json(["error" => "Event not found"],404);
